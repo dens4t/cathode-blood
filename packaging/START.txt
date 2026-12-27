@@ -1,0 +1,18 @@
+Cathode Blood
+
+Extract the whole archive. Run cathode.exe on Windows or ./cathode in a
+Linux or macOS terminal. Visit http://127.0.0.1:8080 in your browser.
+Press Ctrl+C in the terminal to stop the server.
+
+The server listens on loopback by default. It has no authentication or TLS.
+The sample playlist requires internet access. Use Change source to import
+your own playlist. Video is decoded by your browser.
+
+For optional native playback install mpv on PATH. From the extracted
+directory, run the following in a Unix shell or Windows Command Prompt.
+Replace 1 with a channel number from your playlist.
+
+Linux / macOS:  ./dist/cgi-bin/catalog 1 < tv.m3u
+Windows:        dist\cgi-bin\catalog.exe 1 < tv.m3u
+
+https://github.com/dens4t/cathode-blood
