@@ -63,6 +63,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	mux.Handle("GET /index.html", http.RedirectHandler("/", http.StatusMovedPermanently))
 	mux.HandleFunc("POST /cgi-bin/catalog", catalogHandler(catalog))
 	for _, asset := range []string{"index.html", "style.css", "app.js", "xtream.js", "hls.min.js", "dash.all.min.js"} {
 		route := "GET /" + asset

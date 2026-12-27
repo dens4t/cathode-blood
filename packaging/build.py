@@ -53,7 +53,7 @@ def smoke_test(server, catalog):
                                env={**os.environ, "LISTEN": "127.0.0.1:0"})
     try:
         url = process.stdout.readline().strip().split()[-1]
-        with urlopen(url, timeout=10) as response:
+        with urlopen(url + "index.html", timeout=10) as response:
             assert b"Cathode" in response.read()
         with urlopen(url + "app.js", timeout=10) as script:
             assert "javascript" in script.headers["Content-Type"]
