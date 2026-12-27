@@ -12,3 +12,5 @@ node_modules/
 /player-arm64
 dist/
 dist-arm64/
+
+/release/

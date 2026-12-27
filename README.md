@@ -1,7 +1,7 @@
-![Cathode Blood — IPTV for Linux ARM64 and x86-64 with a web player](docs/cathode.png)
+![Cathode Blood — IPTV for ARM64 and x86-64 with a web player](docs/cathode.png)
 
 <p align="center">
-  <strong>Run IPTV on a small Linux box. Watch from any browser on your home network.</strong>
+  <strong>Watch IPTV on Windows, macOS and Linux. Pick the build for your CPU.</strong>
 </p>
 
 <p align="center">
@@ -12,11 +12,25 @@
   <a href="#build-for-arm64">ARM64 build</a>
 </p>
 
-Cathode Blood puts your channels, movies and series in a searchable web player. Run it on a Linux machine, open the player on your phone or laptop, and tune in. For a TV connected directly to the Linux box, launch a channel in **mpv**.
-
-**1.63 MiB of idle server RAM** in our Linux x86-64 test. BusyBox serves the interface and starts [Blood](https://github.com/anomalyco/blood) only when you import a playlist. Your browser streams video directly from the provider, so the server can stay small.
+Cathode Blood puts your channels, movies and series in a searchable web player. Run it on your computer, open the player on your phone or laptop, and tune in. For a TV connected directly to the host, launch a channel in **mpv**.
 
 ## Watch your first channel
+
+[**Download the latest release**](https://github.com/dens4t/cathode-blood/releases/latest) and extract the entire archive. Keep the executable and its `dist` folder together.
+
+| Platform | Choose a build | Start the web player |
+| --- | --- | --- |
+| Windows | x64 for Intel/AMD, ARM64 for Snapdragon | Run `cathode.exe` |
+| macOS 15+ | ARM64 for Apple silicon, x64 for Intel | Run `./cathode` in Terminal |
+| Linux (glibc 2.34+) | ARM64 for 64-bit ARM boards, x64 for Intel/AMD | Run `./cathode` in a terminal |
+
+Open **[the player](http://127.0.0.1:8080)** on the same machine. The [sample playlist](https://cdn.jsdelivr.net/gh/cupcupthai/cungcung@refs/heads/main/mpwtv.m3u8) loads automatically. Search for **UGTV** or **Magna Channel**, select it, then click **Favorite** to keep it handy. Live channel availability varies.
+
+The portable packages include a Go web server and a native [Blood](https://github.com/anomalyco/blood) playlist parser. Video streams directly from the provider to your browser. Windows support in Blood is experimental. The packages are unsigned.
+
+### Minimal Linux setup
+
+The BusyBox server used **1.63 MiB of idle RAM** in our x86-64 test. It launches Blood only during playlist imports.
 
 Build on Linux ARM64 or x86-64 with [Blood 0.0.24](https://github.com/anomalyco/blood#get-started), Clang 19, Make, Node.js 22 and npm. Make sure `blood` and `clang` are on your PATH. Node.js installs the browser libraries at build time.
 
@@ -27,12 +41,10 @@ sudo apt install busybox
 make serve
 ```
 
-Open **[the player](http://127.0.0.1:8080)** on the same machine. The [sample playlist](https://cdn.jsdelivr.net/gh/cupcupthai/cungcung@refs/heads/main/mpwtv.m3u8) loads automatically. Search for **UGTV** or **Magna Channel**, select it, then click **Favorite** to keep it handy. Live channel availability varies.
-
 <details>
 <summary><strong>Watch on your phone or another device</strong></summary>
 
-Stop the local server with Ctrl+C. From the project directory, run
+Stop the local server with Ctrl+C. From the Linux source directory, run the following commands. For a portable Linux or macOS package, substitute `./cathode` for `./serve`.
 
 ```sh
 LISTEN=0.0.0.0:8080 ./serve
@@ -40,13 +52,6 @@ hostname -I
 ```
 
 On the same Wi-Fi network, open the Linux machine’s LAN address at port 8080, for example `http://192.168.1.25:8080`. Use a trusted network. The built-in server accepts playlist uploads and serves plain HTTP without authentication.
-
-</details>
-
-<details>
-<summary><strong>Already have a prebuilt archive?</strong></summary>
-
-Extract the archive for your CPU on Linux with glibc 2.34 or newer, such as Debian 12 or Ubuntu 22.04. Install BusyBox with HTTP and CGI support. From the extracted directory, run `./serve` and open [the player](http://127.0.0.1:8080).
 
 </details>
 
@@ -66,7 +71,7 @@ The web player loads hls.js or dash.js on demand and uses native HLS on browsers
 
 ## Play with mpv
 
-The same Blood executable works as a command-line player. List the channels with their numbers, then pass a number to launch mpv.
+The same Blood executable works as a command-line player. On Windows use `dist\cgi-bin\catalog.exe` with input redirection from Command Prompt. The following example uses Debian or Ubuntu. List the channels with their numbers, then pass a number to launch mpv.
 
 ```sh
 sudo apt install mpv curl jq
@@ -83,7 +88,7 @@ We tested a 54-channel playlist on Linux x86-64. Each memory figure covers a dif
 
 | Measurement | Result |
 | --- | ---: |
-| Idle BusyBox server, resident memory | **1.63 MiB** |
+| Idle BusyBox server (Linux source build), resident memory | **1.63 MiB** |
 | Blood playlist parser, peak resident memory | **2 MiB** |
 | Local web import, median of 50 requests excluding download | **1.34 ms** |
 | Headless mpv playback of UGTV, peak resident memory | **110 MiB** |
