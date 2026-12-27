@@ -42,6 +42,9 @@ def compiler(directory):
     run("tar", "-xf", archive, "-C", directory)
     os.environ["BLOOD_STD_STORE"] = str(next(directory.rglob("std-store")))
     os.environ["BLOOD_CPU"] = "x86-64" if ARCH == "x64" else "generic"
+    if OS == "linux":
+        # Keep packages compatible with glibc 2.34 and 2.35.
+        os.environ["BLOOD_NO_RELR"] = "1"
     return next(directory.rglob("blood" + EXT))
 
 

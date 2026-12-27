@@ -22,7 +22,7 @@ Cathode Blood puts your channels, movies and series in a searchable web player. 
 | --- | --- | --- |
 | Windows | x64 for Intel/AMD, ARM64 for Snapdragon | Run `cathode.exe` |
 | macOS 15+ | ARM64 for Apple silicon, x64 for Intel | Run `./cathode` in Terminal |
-| Linux | ARM64 for 64-bit ARM boards, x64 for Intel/AMD | Run `./cathode` in a terminal |
+| Linux (glibc 2.34+) | ARM64 for 64-bit ARM boards, x64 for Intel/AMD | Run `./cathode` in a terminal |
 
 Open **[the player](http://127.0.0.1:8080)** on the same machine. The [sample playlist](https://cdn.jsdelivr.net/gh/cupcupthai/cungcung@refs/heads/main/mpwtv.m3u8) loads automatically. Search for **UGTV** or **Magna Channel**, select it, then click **Favorite** to keep it handy. Live channel availability varies.
 
