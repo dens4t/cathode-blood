@@ -1,7 +1,7 @@
 name: Portable packages
 on:
   push:
-    branches: ['devin/*-release']
+    branches: ['**-release']
   workflow_dispatch:
 
 permissions:
@@ -23,18 +23,18 @@ jobs:
           - { target: windows-x64, runner: windows-2025 }
           - { target: windows-arm64, runner: windows-11-arm }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: '1.26.x'
           cache: false
       - run: python packaging/build.py ${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: cathode-blood-${{ matrix.target }}
           path: release/cathode-blood-${{ matrix.target }}.*

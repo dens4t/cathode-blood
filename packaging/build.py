@@ -17,6 +17,8 @@ CHECKSUMS = {
     "windows-x86_64": "4ccd1918b849cb54553112a2b00e8241a4e9b2b5f195dd6adef20937a86e1ab2",
 }
 TARGET = sys.argv[1]
+if TARGET not in {"linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64", "windows-arm64"}:
+    raise ValueError("Unsupported build target")
 OS, ARCH = TARGET.split("-")
 WINDOWS = OS == "windows"
 EXT = ".exe" if WINDOWS else ""
@@ -53,6 +55,8 @@ def smoke_test(server, catalog):
         url = process.stdout.readline().strip().split()[-1]
         with urlopen(url, timeout=10) as response:
             assert b"Cathode" in response.read()
+        with urlopen(url + "app.js", timeout=10) as script:
+            assert "javascript" in script.headers["Content-Type"]
         with urlopen(url + "cgi-bin/catalog", data=playlist, timeout=30) as response:
             assert json.load(response) == json.loads(result)
     finally:
@@ -78,7 +82,8 @@ def build():
     shutil.copy(dash / "LICENSE.md", dist / "dash-LICENSE.txt")
     for filename in ("dash.all.min.js", "dash.all.min.js.LICENSE.txt"):
         shutil.copy(dash / "dist/modern/umd" / filename, dist)
-    with TemporaryDirectory() as temp:
+    # Windows can briefly retain a lock on the compiler after a successful build.
+    with TemporaryDirectory(ignore_cleanup_errors=WINDOWS) as temp:
         blood = compiler(Path(temp))
         run(blood, "--version")
         run(blood, "build", "--target", TARGET, "-o", catalog)

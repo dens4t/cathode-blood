@@ -70,6 +70,9 @@ func main() {
 			route = "GET /{$}"
 		}
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+			if filepath.Ext(asset) == ".js" {
+				w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			}
 			http.ServeFile(w, r, filepath.Join(root, asset))
 		})
 	}
