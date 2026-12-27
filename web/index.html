@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Cathode · Live TV</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1><i></i>Cathode</h1>
+  <button id="source">Change source</button>
+</header>
+<main>
+  <aside>
+    <div class="heading"><h2>Channels</h2><span id="count"></span></div>
+    <input id="search" type="search" placeholder="Search channels" aria-label="Search channels">
+    <nav><button aria-pressed="true">All</button><button aria-pressed="false">Favorites</button><button aria-pressed="false">Recent</button></nav>
+    <select id="group" aria-label="Channel group"><option value="">All groups</option></select>
+    <div id="channels"></div>
+  </aside>
+  <article>
+    <div class="screen">
+      <video controls playsinline></video>
+      <div id="idle"><i></i><h2>Choose a channel</h2></div>
+    </div>
+    <div class="heading">
+      <div><small id="category">LIVE TV</small><h2 id="name">Loading channels…</h2></div>
+      <button id="star" hidden></button>
+      <button id="stop" hidden>Stop</button>
+    </div>
+    <p role="status" id="status"></p>
+    <select id="episodes" aria-label="Episode" hidden></select>
+    <div id="programs"></div>
+  </article>
+</main>
+<dialog>
+  <form>
+    <div class="heading"><h2>Source</h2><button id="close" type="button">Cancel</button></div>
+    <select id="kind" aria-label="Source type">
+      <option value="">M3U playlist</option>
+      <option value="live">Xtream · Live TV</option>
+      <option value="vod">Xtream · Movies</option>
+      <option value="series">Xtream · Series</option>
+    </select>
+    <div id="account" hidden>
+      <label>Server<input type="url" id="server" placeholder="https://provider.example"></label>
+      <label>Username<input id="user" autocomplete="username"></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password"></label>
+    </div>
+    <div id="playlist">
+    <label>Playlist URL<input type="url" id="url" placeholder="https://…/playlist.m3u8"></label>
+    <label>Or local M3U / M3U8<input type="file" id="file" accept=".m3u,.m3u8"></label>
+    </div>
+    <label>XMLTV guide (optional)<input type="file" id="guide" accept=".xml,.gz"></label>
+    <label><input id="private" type="checkbox"> Private session (skip history)</label>
+    <p id="error" role="alert"></p>
+    <button id="load">Load channels</button>
+  </form>
+</dialog>
+</body></html>

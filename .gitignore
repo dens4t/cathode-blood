@@ -1,0 +1,14 @@
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/player
+
+node_modules/
+/player-arm64
+dist/
+dist-arm64/

@@ -1,0 +1,160 @@
+namespace player
+
+@derive(std.Json)
+priv struct Channel {
+    name: str,
+    group: str,
+    logo: str,
+    id: str,
+    url: str,
+    agent: str,
+    referer: str,
+    origin: str,
+}
+
+@derive(std.Json)
+priv struct Catalog {
+    guide: str,
+    channels: Vec<Channel>,
+}
+
+priv fn attribute(line: str, key: str) -> str {
+    let marker = " $key=\""
+    let start = (line.find(marker) ?? return "") + marker.len()
+    let end = line.find_from("\"", start) ?? return ""
+    line[start..end].trim()
+}
+
+priv fn title(line: str) -> str {
+    let quoted = false
+    for i in 0..line.len() {
+        if line.byte(i) == 34 { quoted = !quoted }
+        if !quoted && line.byte(i) == 44 { return line[i + 1..line.len()].trim() }
+    }
+    attribute(line, "tvg-name")
+}
+
+priv fn parse(source: str) -> Catalog {
+    let channels: Vec<Channel> = []
+    let metadata = ""
+    let guide = ""
+    let section = ""
+    let agent = ""
+    let referer = ""
+    let origin = ""
+    for raw in std.text.lines_views(source) {
+        let line = raw.trim()
+        if line.starts_with("#EXTGRP:") {
+            section = line[8..line.len()].trim()
+        } else if line.starts_with("#EXTM3U") {
+            guide = attribute(line, "url-tvg")
+            if guide.is_empty() { guide = attribute(line, "x-tvg-url") }
+        } else if line.starts_with("#EXTINF:") {
+            metadata = line.clone()
+            agent = ""
+            referer = ""
+            origin = ""
+        } else if line.starts_with("#EXTVLCOPT:") {
+            let split = line.find("=") ?? continue
+            let value = line[split + 1..line.len()].trim()
+            match line[0..split] {
+                "#EXTVLCOPT:http-user-agent" => agent = value.clone(),
+                "#EXTVLCOPT:http-referrer" => referer = value.clone(),
+                "#EXTVLCOPT:http-referer" => referer = value.clone(),
+                "#EXTVLCOPT:http-origin" => origin = value.clone(),
+                _ => (),
+            }
+        } else if !line.is_empty() && !line.starts_with("#") {
+            if metadata.is_empty() && !line.starts_with("https://") && !line.starts_with("http://") { continue }
+            let group = attribute(metadata, "group-title")
+            if group.is_empty() { group = section.clone() }
+            if group.is_empty() { group = "Uncategorized" }
+            let name = title(metadata)
+            if name.is_empty() { name = attribute(metadata, "tvg-name") }
+            if name.is_empty() {
+                let parts = line.split("?")[0].split("/")
+                name = parts[parts.len() - 1].clone()
+            }
+            channels.push(Channel {
+                name: move name,
+                group: move group,
+                logo: attribute(metadata, "tvg-logo"),
+                id: attribute(metadata, "tvg-id"),
+                url: line.clone(),
+                agent: agent.clone(),
+                referer: referer.clone(),
+                origin: origin.clone(),
+            })
+            metadata = ""
+            agent = ""
+            referer = ""
+            origin = ""
+        }
+    }
+    Catalog { guide: move guide, channels: move channels }
+}
+
+priv fn play(channel: Channel) needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command("mpv")
+    std.sys.arg(mut cmd, "--hwdec=auto-safe")
+    std.sys.arg(mut cmd, "--demuxer-max-bytes=12MiB")
+    std.sys.arg(mut cmd, "--demuxer-max-back-bytes=1MiB")
+    std.sys.arg(mut cmd, "--cache-secs=3")
+    std.sys.arg(mut cmd, "--vd-lavc-threads=2")
+    if !channel.agent.is_empty() { std.sys.arg(mut cmd, "--user-agent=${channel.agent}") }
+    if !channel.referer.is_empty() { std.sys.arg(mut cmd, "--referrer=${channel.referer}") }
+    if !channel.origin.is_empty() { std.sys.arg(mut cmd, "--http-header-fields=Origin: ${channel.origin}") }
+    std.sys.arg(mut cmd, "--really-quiet")
+    std.sys.arg(mut cmd, "--")
+    std.sys.arg(mut cmd, channel.url)
+    let _ = std.sys.Process.run(cmd)?
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.sys.Nonzero } {
+    provide { std.sys.Host } {
+        // CGI requests can only parse data, never run the native player.
+        let web = std.sys.Env.var("GATEWAY_INTERFACE").is_some()
+        let input = std.bytes.Bytes.new()
+        if web {
+            let length = std.num.parse_u64(std.sys.Env.var("CONTENT_LENGTH") ?? "0") ?? return 2
+            if length > 33554432 { return 2 }
+            while input.len() < length {
+                if std.sys.Stdio.read_in(mut input)? == 0 { return 2 }
+            }
+            std.sys.Stdio.write_out("Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n")?
+        } else {
+            input = std.sys.Stdio.read_all_bytes(33554432)?
+        }
+        let source = input.to_str()?
+        let catalog = parse(source)
+        let args = std.os.args()
+        if web || args.is_empty() {
+            std.sys.Stdio.write_out(std.json.encode(catalog))?
+        } else {
+            let number = std.num.parse_u64(args[0]) ?? return 2
+            if number == 0 || number > catalog.channels.len() { return 2 }
+            let channel = catalog.channels[number - 1]
+            if !channel.url.starts_with("https://") && !channel.url.starts_with("http://") { return 2 }
+            play(channel)?
+        }
+        0
+    }
+}
+
+test "keep commas in titles and isolate options" {
+    let catalog = parse("#EXTM3U url-tvg=\"guide.xml\"\r\n#EXTINF:-1 group-title=\"A,B\",News, HD\n#EXTVLCOPT:http-referrer=https://example.org\n#comment\nhttps://a\n#EXTINF:-1,Two\nhttps://b")
+    assert catalog.guide == "guide.xml"
+    assert catalog.channels.len() == 2
+    assert catalog.channels[0].name == "News, HD"
+    assert catalog.channels[0].group == "A,B"
+    assert catalog.channels[0].referer == "https://example.org"
+    assert catalog.channels[1].referer == ""
+}
+
+test "section groups and bare links" {
+    let catalog = parse("#EXTGRP:Local\nhttps://example.org/One?x=1\n#EXTINF:-1 tvg-name=\"Two\",\nhttps://example.org/2\n#EXTINF:-1,Disabled\n#https://example.org/3")
+    assert catalog.channels.len() == 2
+    assert catalog.channels[0].name == "One"
+    assert catalog.channels[1].name == "Two"
+    assert catalog.channels[1].group == "Local"
+}

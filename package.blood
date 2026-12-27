@@ -1,0 +1,5 @@
+Package {
+    name: "player"
+    version: "0.1.0"
+    entry: "player.main"
+}
